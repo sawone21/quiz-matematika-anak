@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kuis Matematika Anak — Full Fitur</title>
+<style>
+  :root{
+    --bg:#fff8ec;
+    --card:#ffffff;
+    --accent:#ff6f91;
+    --muted:#666;
+    --success:#28a745;
+  }
+  body{
+    margin:0;
+    font-family: "Poppins", "Comic Sans MS", Arial, sans-serif;
+    background: linear-gradient(135deg,#ffefba,#ffffff);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color:#222;
+    padding:20px;
+  }
+  .app{
+    max-width:920px;
+    margin:20px auto;
+    background:var(--card);
+    border-radius:18px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.08);
+    overflow:hidden;
+    display:flex;
+    gap:0;
+  }
+  .sidebar{
+    width:320px;
+    background:linear-gradient(180deg,#ffe6f0,#fff);
+    padding:18px;
+    border-right:1px solid rgba(0,0,0,0.03);
+  }
+  .main{
+    flex:1;
+    padding:24px;
+  }
+  h1{font-size:20px;margin:6px 0 12px;color:var(--accent)}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+  select,input[type=range],input[type=number]{
+    width:100%;padding:10px;margin-top:6px;border-radius:10px;border:1px solid #eee;
+    background:rgba(255,255,255,0.9);
+    box-sizing:border-box;
+  }
+  .switch{display:flex;align-items:center;gap:8px;margin-top:8px}
+  button.primary{
+    background:var(--accent);color:white;border:none;padding:12px 16px;border-radius:12px;font-weight:600;
+    cursor:pointer;margin-top:16px;width:100%;
+  }
+  .meta{font-size:13px;color:var(--muted);margin-top:8px}
+  .play-area{
+    display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start;
+  }
+  .card{
+    width:100%;max-width:520px;background:var(--bg);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.04);
+    text-align:center;
+  }
+  .question{font-size:28px;font-weight:700;color:#333;margin:8px 0}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .ans-btn{
+    padding:14px;border-radius:10px;border:none;font-size:18px;cursor:pointer;background:#81d4fa;color:#034;box-shadow:0 4px 10px rgba(0,0,0,0.06)
+  }
+  .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .timer{font-size:18px;font-weight:700;color:#e65100}
+  .score{font-size:16px;color:var(--success);font-weight:700}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:18px;font-size:13px;color:#666;text-align:center}
+  .theme-preview{display:flex;gap:8px;margin-top:10px}
+  .theme-swatch{width:36px;height:36px;border-radius:8px;cursor:pointer;border:3px solid transparent}
+  .theme-swatch.selected{outline:3px solid rgba(0,0,0,0.06);transform:scale(1.05)}
+  .confetti-canvas{position:fixed;pointer-events:none;left:0;top:0;width:100%;height:100%;z-index:9999}
+  @media(max-width:900px){
+    .app{flex-direction:column}
+    .sidebar{width:100%}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" class="confetti-canvas"></canvas>
+<div class="app">
+  <aside class="sidebar">
+    <h1>Pengaturan Kuis</h1>
+    <div class="meta">Sesuaikan kuis untuk anak — musik, tema, tingkat kesulitan, dan lainnya.</div>
+
+    <label>Jenis soal</label>
+    <select id="typeSelect">
+      <option value="mixed">Campuran ( + - × )</option>
+      <option value="add">Penjumlahan</option>
+      <option value="sub">Pengurangan</option>
+      <option value="mul">Perkalian</option>
+    </select>
+
+    <label>Jumlah Pertanyaan</label>
+    <select id="countSelect">
+      <option>5</option>
+      <option selected>10</option>
+      <option>15</option>
+      <option>20</option>
+    </select>
+
+    <label>Tingkat Kesulitan</label>
+    <select id="difficulty">
+      <option value="easy" selected>Mudah (angka 1-10)</option>
+      <option value="medium">Sedang (1-20)</option>
+      <option value="hard">Susah (1-50)</option>
+    </select>
+
+    <label>Waktu per soal (detik)</label>
+    <input type="range" id="timerRange" min="5" max="30" value="10" />
+    <div class="small">Nilai: <span id="timerVal">10</span>s</div>
+
+    <label>Tema</label>
+    <div class="theme-preview">
+      <div class="theme-swatch selected" data-theme="rainbow" style="background:linear-gradient(45deg,#ff9a9e,#fecfef)"></div>
+      <div class="theme-swatch" data-theme="space" style="background:linear-gradient(45deg,#0f2027,#203a43,#2c5364)"></div>
+      <div class="theme-swatch" data-theme="animals" style="background:linear-gradient(45deg,#d4fc79,#96e6a1)"></div>
+    </div>
+
+    <label>Suara & Narator</label>
+    <div class="switch">
+      <input type="checkbox" id="soundToggle" checked /> <div class="small">Efek Benar/Salah</div>
+    </div>
+    <div class="switch">
+      <input type="checkbox" id="speechToggle" checked /> <div class="small">Narator (Suara)</div>
+    </div>
+
+    <label>Musik background</label>
+    <div class="switch">
+      <input type="checkbox" id="musicToggle" /> <div class="small">Mainkan musik</div>
+    </div>
+
+    <label>Papan Skor (tersimpan di browser)</label>
+    <div class="switch">
+      <input type="checkbox" id="hsToggle" checked /> <div class="small">Aktifkan penyimpanan skor</div>
+    </div>
+
+    <button id="startBtn" class="primary">Mulai Kuis</button>
+    <div style="margin-top:10px" class="small">Catatan: file ini siap diupload ke GitHub Pages / Netlify. Setelah upload, gunakan kode &lt;iframe&gt; yang diberikan untuk dipasang di Blogspot agar tidak meminta login.</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="timer" id="displayTimer">Waktu: 10s</div>
+        <div class="small">Soal: <span id="qIndex">0</span>/<span id="qTotal">0</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="score">Skor: <span id="displayScore">0</span></div>
+        <div class="small">Highscore: <span id="highScore">0</span></div>
+      </div>
+    </div>
+
+    <div class="play-area">
+      <div class="card" id="card">
+        <div class="question" id="question">Tekan "Mulai Kuis" untuk memulai.</div>
+        <div class="answers" id="answers"></div>
+      </div>
+
+      <div class="card" style="max-width:520px">
+        <div style="display:flex;gap:8px;justify-content:center;align-items:center">
+          <button id="prevBtn" class="ans-btn" style="width:auto;background:#ffd54f">Sebelumnya</button>
+          <button id="nextBtn" class="ans-btn" style="width:auto;background:#ffb74d">Lewati</button>
+          <button id="restartBtn" class="ans-btn" style="width:auto;background:#b39ddb">Mulai Lagi</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Dibuat untuk anak — aman & tanpa iklan. Jika ingin tema atau soal tambahan, hubungi pembuat.
+    </footer>
+  </main>
+</div>
+
+<script>
+/* ======== Utilities & Assets ======== */
+const correctSoundUrl = "https://cdn.pixabay.com/download/audio/2022/03/15/audio_ae8cfbf086.mp3?filename=correct-2-46134.mp3";
+const wrongSoundUrl = "https://cdn.pixabay.com/download/audio/2022/03/15/audio_101d5b1e90.mp3?filename=wrong-2-46133.mp3";
+const bgMusicUrl = "https://cdn.pixabay.com/download/audio/2021/10/15/audio_3bd7a9e7f6.mp3?filename=happy-children-106620.mp3";
+
+/* Confetti simple implementation */
+const confettiCanvas = document.getElementById("confetti");
+const confettiCtx = confettiCanvas.getContext("2d");
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+let confettiParticles = [];
+function launchConfetti(amount=80){
+  confettiParticles = [];
+  for(let i=0;i<amount;i++){
+    confettiParticles.push({
+      x: Math.random()*confettiCanvas.width,
+      y: -10 - Math.random()*200,
+      vy: 2 + Math.random()*6,
+      vx: -3 + Math.random()*6,
+      size: 6 + Math.random()*8,
+      color: ['#ff6f91','#ffb86b','#7ee7c8','#b39ddb','#81d4fa'][Math.floor(Math.random()*5)],
+      rot: Math.random()*360
+    });
+  }
+  animateConfetti();
+}
+let confettiAnimId;
+function animateConfetti(){
+  cancelAnimationFrame(confettiAnimId);
+  confettiCtx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  for(let p of confettiParticles){
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.05;
+    confettiCtx.save();
+    confettiCtx.translate(p.x,p.y);
+    confettiCtx.rotate(p.rot * Math.PI/180);
+    confettiCtx.fillStyle = p.color;
+    confettiCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+    confettiCtx.restore();
+  }
+  confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height+50);
+  if(confettiParticles.length>0){
+    confettiAnimId = requestAnimationFrame(animateConfetti);
+  } else {
+    confettiCtx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+/* ======== App State ======== */
+let state = {
+  current:0, score:0, questions:[], playing:false, timer: null, timeLeft:10, total:10
+};
+
+const $ = id => document.getElementById(id);
+
+/* ======== Generate Questions ======== */
+function generateQuestions(count=10, type='mixed', difficulty='easy'){
+  const arr=[];
+  let max = 10;
+  if(difficulty==='easy') max=10;
+  if(difficulty==='medium') max=20;
+  if(difficulty==='hard') max=50;
+
+  for(let i=0;i<count;i++){
+    const a = Math.floor(Math.random()*max)+1;
+    const b = Math.floor(Math.random()*max)+1;
+    let op = type;
+    if(type==='mixed'){
+      const r = Math.random();
+      op = r<0.45?'add':(r<0.9?'sub':'mul');
+    } else {
+      if(type==='add') op='add';
+      if(type==='sub') op='sub';
+      if(type==='mul') op='mul';
+    }
+    let qtext,ans;
+    if(op==='add'){ qtext = `${a} + ${b}`; ans = a+b; }
+    if(op==='sub'){ qtext = `${Math.max(a,b)} - ${Math.min(a,b)}`; ans = Math.max(a,b)-Math.min(a,b); }
+    if(op==='mul'){ qtext = `${a} × ${b}`; ans = a*b; }
+    // generate options
+    let options = new Set();
+    options.add(ans);
+    while(options.size<4){
+      let delta = Math.floor(Math.random()*6)-3;
+      if(delta===0) delta=1;
+      let candidate = ans + delta;
+      if(candidate<0) candidate = Math.abs(candidate)+1;
+      options.add(candidate);
+    }
+    let opts = Array.from(options);
+    opts.sort(()=>Math.random()-0.5);
+    arr.push({q:qtext,ans:ans,options:opts});
+  }
+  return arr;
+}
+
+/* ======== UI Functions ======== */
+function applyTheme(name){
+  const app = document.querySelector('.app');
+  if(name==='space'){
+    app.style.background = "linear-gradient(180deg,#020024,#090979,#00d4ff)";
+    document.body.style.background = "linear-gradient(135deg,#020024,#2c3e50)";
+    document.querySelectorAll('.card').forEach(c=>c.style.background='rgba(255,255,255,0.06)');
+    document.querySelectorAll('.ans-btn').forEach(b=>b.style.color='#fff');
+  } else if(name==='animals'){
+    app.style.background = "linear-gradient(180deg,#dfffd6,#fff)";
+    document.body.style.background = "linear-gradient(135deg,#dfffd6,#e0f7fa)";
+    document.querySelectorAll('.card').forEach(c=>c.style.background='#fff');
+    document.querySelectorAll('.ans-btn').forEach(b=>b.style.color='#034');
+  } else {
+    app.style.background = "";
+    document.body.style.background = "linear-gradient(135deg,#ffefba,#ffffff)";
+    document.querySelectorAll('.card').forEach(c=>c.style.background='#fff8ec');
+    document.querySelectorAll('.ans-btn').forEach(b=>b.style.color='#034');
+  }
+}
+
+/* ======== Timer & Gameplay ======== */
+function startQuiz(){
+  // read settings
+  const type = $('typeSelect').value;
+  const count = parseInt($('countSelect').value);
+  const diff = $('difficulty').value;
+  const timePer = parseInt($('timerRange').value);
+  state = {current:0,score:0,questions:generateQuestions(count,type,diff),playing:true,total:count, timeLeft:timePer, timer:null};
+  $('qTotal').innerText = state.total;
+  $('qIndex').innerText = 0;
+  $('displayScore').innerText = 0;
+  $('highScore').innerText = localStorage.getItem('math_highscore')||0;
+  $('displayTimer').innerText = `Waktu: ${state.timeLeft}s`;
+  $('question').innerText = "Siap...";
+  renderQuestion();
+  if($('musicToggle').checked){
+    startMusic();
+  }
+}
+
+function renderQuestion(){
+  if(state.current>=state.total){
+    finishQuiz();
+    return;
+  }
+  const q = state.questions[state.current];
+  $('qIndex').innerText = state.current+1;
+  $('question').innerText = q.q;
+  const answersDiv = $('answers');
+  answersDiv.innerHTML = '';
+  q.options.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className='ans-btn';
+    btn.innerText = opt;
+    btn.onclick = ()=>selectAnswer(opt);
+    answersDiv.appendChild(btn);
+  });
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timer);
+  state.timeLeft = parseInt($('timerRange').value);
+  $('displayTimer').innerText = `Waktu: ${state.timeLeft}s`;
+  state.timer = setInterval(()=>{
+    state.timeLeft--;
+    $('displayTimer').innerText = `Waktu: ${state.timeLeft}s`;
+    if(state.timeLeft<=0){
+      clearInterval(state.timer);
+      // auto next
+      state.current++;
+      renderQuestion();
+    }
+  },1000);
+}
+
+function selectAnswer(value){
+  clearInterval(state.timer);
+  const q = state.questions[state.current];
+  const correct = (value === q.ans);
+  if(correct){
+    state.score++;
+    if($('soundToggle').checked) playSound(true);
+    if($('speechToggle').checked) speak("Benar!");
+  } else {
+    if($('soundToggle').checked) playSound(false);
+    if($('speechToggle').checked) speak("Salah");
+  }
+  $('displayScore').innerText = state.score;
+  state.current++;
+  setTimeout(()=>renderQuestion(), 700);
+}
+
+function finishQuiz(){
+  clearInterval(state.timer);
+  state.playing=false;
+  $('question').innerText = `Selesai! Skor: ${state.score} dari ${state.total}`;
+  $('answers').innerHTML = '';
+  // highscore
+  if($('hsToggle').checked){
+    const old = parseInt(localStorage.getItem('math_highscore')||0);
+    if(state.score>old){
+      localStorage.setItem('math_highscore', state.score);
+      $('highScore').innerText = state.score;
+      // celebrate
+      launchConfetti(160);
+      if($('speechToggle').checked) speak("Selamat! Skor tertinggi baru!");
+    }
+  }
+  stopMusic();
+}
+
+/* ======== Controls ======== */
+$('startBtn').addEventListener('click', startQuiz);
+$('prevBtn').addEventListener('click', ()=>{
+  if(state.current>0){ state.current = Math.max(0, state.current-1); renderQuestion(); }
+});
+$('nextBtn').addEventListener('click', ()=>{ state.current++; renderQuestion(); });
+$('restartBtn').addEventListener('click', startQuiz);
+
+/* theme swatches */
+document.querySelectorAll('.theme-swatch').forEach(s=>{
+  s.addEventListener('click', ()=>{
+    document.querySelectorAll('.theme-swatch').forEach(x=>x.classList.remove('selected'));
+    s.classList.add('selected');
+    applyTheme(s.dataset.theme);
+  });
+});
+
+/* timer range display */
+$('timerRange').addEventListener('input', ()=>{$('timerVal').innerText = $('timerRange').value; $('displayTimer').innerText = `Waktu: ${$('timerRange').value}s`; });
+
+/* sound */
+let musicAudio = null;
+function startMusic(){
+  if(musicAudio) return;
+  musicAudio = new Audio(bgMusicUrl);
+  musicAudio.loop = true;
+  musicAudio.volume = 0.45;
+  musicAudio.play().catch(()=>{/* autoplay may be blocked until user interacts */});
+}
+function stopMusic(){ if(musicAudio){ musicAudio.pause(); musicAudio=null;} }
+function playSound(correct){
+  const a = new Audio(correct?correctSoundUrl:wrongSoundUrl);
+  a.play().catch(()=>{/* ignore */});
+}
+
+/* speech */
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'id-ID';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utter);
+  }catch(e){}
+}
+
+/* load highscore */
+window.addEventListener('load', ()=>{ $('highScore').innerText = localStorage.getItem('math_highscore')||0; });
+
+/* Prevent script blocking when embedding in some editors by wrapping execution in timeout (safe) */
+setTimeout(()=>{ /* no-op to ensure DOM ready in restrictive editors */ },100);
+
+</script>
+</body>
+</html>
